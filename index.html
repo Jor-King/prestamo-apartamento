@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Préstamo Apartamento</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1f3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Préstamo">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0f1f3d;--blue:#1a56db;--blue2:#2563eb;--teal:#0891b2;
+  --green:#16a34a;--orange:#ea580c;--bg:#f0f4f8;--surface:#fff;
+  --border:#e2e8f0;--text:#1e293b;--muted:#64748b;--light:#f8fafc;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.04);
+}
+html,body{min-height:100%;-webkit-text-size-adjust:100%}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;padding-bottom:70px}
+
+/* ── Loading ── */
+#ls{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;transition:opacity .4s}
+#ls.out{opacity:0;pointer-events:none}
+.ll{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:#fff;margin-bottom:6px}
+.ls{color:rgba(255,255,255,.5);font-size:13px;margin-bottom:28px}
+.lb{width:180px;height:3px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}
+.lf{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--blue2));border-radius:2px;animation:ld 1.8s ease forwards}
+@keyframes ld{0%{width:0}60%{width:80%}100%{width:100%}}
+
+/* ── Top nav ── */
+.topnav{background:var(--navy);padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.nav-brand{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:#fff;display:flex;align-items:center;gap:8px}
+.nav-badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.15);border-radius:5px;padding:2px 7px;font-size:11px;color:rgba(255,255,255,.65);font-weight:400}
+/* desktop tabs — ocultos por defecto, JS los muestra */
+.nav-tabs{display:none;gap:2px}
+.nav-tab{padding:6px 14px;border-radius:6px;font-size:13px;font-weight:500;color:rgba(255,255,255,.5);cursor:pointer;border:none;background:transparent;font-family:'DM Sans',sans-serif;transition:all .2s}
+.nav-tab:hover{color:rgba(255,255,255,.85);background:rgba(255,255,255,.07)}
+.nav-tab.active{color:#fff;background:rgba(255,255,255,.13)}
+
+/* ── Bottom nav ── */
+.bnav{position:fixed;bottom:0;left:0;right:0;background:var(--navy);border-top:1px solid rgba(255,255,255,.1);z-index:100;display:flex;box-shadow:0 -3px 16px rgba(0,0,0,.25)}
+.bb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 4px 7px;gap:3px;border:none;background:transparent;color:rgba(255,255,255,.4);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;cursor:pointer;transition:all .15s}
+.bi{font-size:20px;line-height:1}
+.bb.active{color:#fff}
+.bb.active .bi{transform:scale(1.1)}
+
+/* ── Pages ── */
+.page{display:none;padding:14px;max-width:700px;margin:0 auto}
+.page.active{display:block}
+
+/* ── Hero ── */
+.hero{background:linear-gradient(135deg,var(--navy),#1e3a6e);border-radius:14px;padding:18px 16px;margin-bottom:14px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-30px;right:-30px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(37,99,235,.3),transparent 70%)}
+
+/* Tira de 3 montos */
+.hero-strip{display:flex;border-radius:10px;background:rgba(255,255,255,.08);margin-bottom:14px;overflow:hidden}
+.hs-cell{flex:1;padding:11px 10px;border-right:1px solid rgba(255,255,255,.1)}
+.hs-cell:last-child{border-right:none}
+.hs-lbl{font-size:9px;font-weight:600;letter-spacing:.8px;color:rgba(255,255,255,.4);text-transform:uppercase;margin-bottom:3px}
+.hs-val{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:#fff;line-height:1;letter-spacing:-.3px}
+.hs-val.green{color:#34d399}
+.hs-val.dim{color:rgba(255,255,255,.65);font-size:14px}
+.hs-sub{font-size:8px;color:rgba(255,255,255,.3);text-transform:uppercase;margin-top:1px;letter-spacing:.3px}
+
+/* Chip próxima cuota */
+.next-chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:9px 14px;color:#fff;font-size:13px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.next-chip strong{font-family:'Syne',sans-serif;font-size:16px}
+
+/* Progreso */
+.prog-meta{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.5);margin-bottom:7px}
+.prog-pct{font-weight:700;color:#fff;font-size:13px}
+.prog-track{height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
+.prog-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--teal),var(--blue2));transition:width 1s ease;width:0}
+
+/* ── Card ── */
+.card{background:var(--surface);border-radius:14px;padding:16px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:12px}
+.card-title{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.cicon{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+
+/* ── Desglose ── */
+.desglose{width:100%;border-collapse:collapse;font-size:14px}
+.desglose tr{border-bottom:1px solid var(--border)}
+.desglose tr:last-child{border-bottom:none}
+.desglose td{padding:10px 6px;vertical-align:middle}
+.dl{color:var(--text);display:flex;align-items:center;gap:8px}
+.dv{text-align:right;font-weight:600;font-size:14px}
+.dp{text-align:right;font-size:11px;width:46px}
+.total-row td{background:var(--navy);color:#fff;font-weight:700}
+.total-row td:first-child{border-radius:8px 0 0 8px}
+.total-row td:last-child{border-radius:0 8px 8px 0}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600}
+.bg{background:#dcfce7;color:#16a34a}
+.bo{background:#ffedd5;color:#ea580c}
+.bb2{background:#dbeafe;color:#1d4ed8}
+
+/* ── Anatomía ── */
+.anat-bar{display:flex;height:22px;border-radius:7px;overflow:hidden;margin:12px 0}
+.as{height:100%;transition:width .6s ease}
+.si{background:linear-gradient(135deg,#f97316,#ea580c)}
+.sc{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.ss{background:linear-gradient(135deg,#38bdf8,#0891b2)}
+.anat-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+.li{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.ld{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* Mini cards anatomía */
+.anat-cards{display:flex;gap:10px;margin-top:14px}
+.ac{flex:1;border-radius:10px;padding:11px 12px}
+.ac-lbl{font-size:10px;font-weight:700;margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+.ac-val{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;line-height:1.1}
+.ac-pct{font-size:11px;color:var(--muted);margin-top:2px}
+.tip{background:#fefce8;border-radius:8px;padding:10px 12px;font-size:12px;color:#713f12;margin-top:12px;line-height:1.5}
+
+/* ── Formulario ── */
+.tipo-row{display:flex;gap:10px;margin-bottom:16px}
+.tipo-btn{flex:1;padding:13px 8px;border:2px solid var(--border);border-radius:11px;background:var(--light);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;color:var(--muted);text-align:center;transition:all .2s}
+.tipo-btn.active{border-color:var(--blue);background:#eff6ff;color:var(--blue);font-weight:600}
+.tipo-icon{font-size:22px;display:block;margin-bottom:4px}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;letter-spacing:.3px}
+.field input,.field select,.field textarea{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:15px;font-family:'DM Sans',sans-serif;color:var(--text);background:#fff;outline:none;transition:border-color .2s;-webkit-appearance:none}
+.field input:focus,.field textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.field textarea{resize:vertical;min-height:64px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.warn{font-size:12px;color:var(--orange);margin-top:4px;font-weight:600;display:none}
+.efecto-row{display:flex;gap:8px;margin-top:5px}
+.efecto-btn{flex:1;padding:11px 8px;border-radius:9px;border:1.5px solid var(--border);background:var(--light);cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);font-family:'DM Sans',sans-serif;text-align:center;transition:all .2s;line-height:1.5}
+.efecto-btn.active{border-color:var(--green);background:#f0fdf4;color:var(--green);font-weight:600}
+.preview-box{background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:14px;margin:12px 0}
+.prev-title{font-size:11px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.prev-line{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;border-bottom:1px solid #e0f2fe}
+.prev-line:last-child{border:none;font-weight:700;padding-top:8px}
+.btn-primary{width:100%;padding:15px;background:linear-gradient(135deg,var(--navy),var(--blue2));color:#fff;border:none;border-radius:11px;font-size:16px;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer;transition:opacity .2s;margin-top:8px;-webkit-appearance:none}
+.btn-primary:active{opacity:.88}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.alert{border-radius:10px;padding:13px 16px;margin-bottom:14px;font-size:13px;display:none;line-height:1.6;white-space:pre-line}
+.alert.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+.alert.error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.alert.show{display:block}
+
+/* ── Tabla amortización ── */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);-webkit-overflow-scrolling:touch}
+.am-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.am-table th{background:var(--navy);color:rgba(255,255,255,.85);padding:10px 12px;text-align:right;font-size:11px;font-weight:600;text-transform:uppercase}
+.am-table th:first-child,.am-table th:nth-child(2){text-align:center}
+.am-table td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--border)}
+.am-table td:first-child,.am-table td:nth-child(2){text-align:center}
+.am-table tr:nth-child(even) td{background:var(--light)}
+.sb{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700}
+.sp{background:#dcfce7;color:#16a34a}.spe{background:#dbeafe;color:#1d4ed8}.sv{background:#fee2e2;color:#dc2626}
+
+/* ── Historial ── */
+.hi{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}
+.hi:last-child{border-bottom:none}
+.hico{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.hico.cuota{background:#dbeafe}.hico.abono{background:#dcfce7}
+.hinf{flex:1;min-width:0}
+.htipo{font-weight:600;font-size:14px}
+.hsub{font-size:12px;color:var(--muted);margin-top:1px}
+.hamount{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;text-align:right}
+.hdate{font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
+
+/* Spinner */
+.spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px}
+.empty .big{font-size:36px;margin-bottom:8px}
+
+/* ── DESKTOP (aplicado por JS cuando ancho > 700) ── */
+body.desktop{padding-bottom:0}
+body.desktop .bnav{display:none}
+body.desktop .nav-tabs{display:flex}
+body.desktop .nav-badge{display:inline-block}
+body.desktop .topnav{padding:0 24px;height:56px}
+body.desktop .page{padding:24px;max-width:1100px}
+body.desktop .hero{padding:28px 32px;margin-bottom:20px}
+body.desktop .hero-strip{display:none}
+body.desktop .hero-desktop{display:flex !important}
+body.desktop .next-chip-mob{display:none !important}
+body.desktop .grid-2{display:grid !important;grid-template-columns:1fr 1fr;gap:16px}
+body.desktop .anat-main{flex-direction:row !important}
+body.desktop .hs-val{font-size:36px;letter-spacing:-1px}
+body.desktop .hs-lbl{font-size:11px}
+body.desktop .hs-cell{padding:20px 24px}
+body.desktop .card{padding:20px}
+body.desktop .desglose{font-size:13px}
+body.desktop .dv{font-size:13px}
+</style>
+</head>
+<body>
+
+<div id="ls">
+  <div class="ll">🏠 Préstamo</div>
+  <div class="ls">Cargando información...</div>
+  <div class="lb"><div class="lf"></div></div>
+</div>
+
+<nav class="topnav">
+  <div class="nav-brand">🏠 Préstamo <span class="nav-badge">Apartamento</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard',this)">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('pago',this)">Registrar Pago</button>
+    <button class="nav-tab" onclick="showPage('amortizacion',this)">Amortización</button>
+    <button class="nav-tab" onclick="showPage('historial',this)">Historial</button>
+  </div>
+</nav>
+
+<nav class="bnav">
+  <button class="bb active" id="bnav-dashboard" onclick="showPage('dashboard',this,'b')"><span class="bi">📊</span>Dashboard</button>
+  <button class="bb" id="bnav-pago" onclick="showPage('pago',this,'b')"><span class="bi">💳</span>Pagar</button>
+  <button class="bb" id="bnav-amortizacion" onclick="showPage('amortizacion',this,'b')"><span class="bi">📋</span>Tabla</button>
+  <button class="bb" id="bnav-historial" onclick="showPage('historial',this,'b')"><span class="bi">🕐</span>Historial</button>
+</nav>
+
+<!-- ═══ DASHBOARD ═══ -->
+<div id="page-dashboard" class="page active">
+
+  <div class="hero">
+    <!-- Móvil: tira compacta -->
+    <div class="hero-strip">
+      <div class="hs-cell">
+        <div class="hs-lbl">Total préstamo</div>
+        <div class="hs-val" id="hs-total">$—</div>
+      </div>
+      <div class="hs-cell">
+        <div class="hs-lbl">Pagado</div>
+        <div class="hs-val green" id="hs-pagado">$—</div>
+      </div>
+      <div class="hs-cell">
+        <div class="hs-lbl">Pendiente</div>
+        <div class="hs-val dim" id="hs-pend">$—</div>
+        <div class="hs-sub">cap+int+seg</div>
+      </div>
+    </div>
+
+    <!-- Desktop: montos grandes -->
+    <div class="hero-desktop" style="display:none;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:20px">
+      <div><div class="hs-lbl">Total del préstamo</div><div class="hs-val" id="hd-total">$—</div></div>
+      <div style="width:1px;background:rgba(255,255,255,.12);align-self:stretch"></div>
+      <div><div class="hs-lbl">Total pagado</div><div class="hs-val green" id="hd-pagado">$—</div></div>
+      <div style="width:1px;background:rgba(255,255,255,.12);align-self:stretch"></div>
+      <div>
+        <div class="hs-lbl">Total pendiente</div>
+        <div class="hs-val dim" id="hd-pend">$—</div>
+        <div class="hs-lbl" style="margin-top:4px">capital + intereses + seguro</div>
+      </div>
+      <div class="next-chip" style="margin-bottom:0">
+        📅 Próxima cuota
+        <strong id="hd-prox-cuota">—</strong>
+        <span id="hd-prox-fecha" style="font-size:11px;opacity:.7"></span>
+      </div>
+    </div>
+
+    <!-- Móvil: próxima cuota -->
+    <div class="next-chip next-chip-mob" style="margin-bottom:14px">
+      📅 Próxima cuota &nbsp;
+      <strong id="h-prox-cuota">—</strong>
+      <span id="h-prox-fecha" style="font-size:12px;opacity:.7"></span>
+    </div>
+
+    <div>
+      <div class="prog-meta">
+        <span>Progreso</span>
+        <span><span id="h-cpag">0</span> / <span id="h-ctot">0</span> cuotas</span>
+        <span class="prog-pct" id="h-pct">0%</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Desglose — en móvil columna única, desktop grid-2 -->
+  <div class="grid-2" style="display:flex;flex-direction:column;gap:12px;margin-bottom:12px">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><span class="cicon" style="background:#dcfce7">✅</span>Lo que has pagado</div>
+      <table class="desglose">
+        <tr><td class="dl">🏦 Capital</td><td class="dp"><span class="badge bg" id="d-cap-pag-pct">0%</span></td><td class="dv" id="d-cap-pag">$0</td></tr>
+        <tr><td class="dl">📈 Intereses</td><td class="dp"><span class="badge bo" id="d-int-pag-pct">0%</span></td><td class="dv" id="d-int-pag">$0</td></tr>
+        <tr><td class="dl">🛡️ Seguro</td><td class="dp"><span class="badge bb2" id="d-seg-pag-pct">0%</span></td><td class="dv" id="d-seg-pag">$0</td></tr>
+        <tr class="total-row"><td class="dl" style="color:#fff">💰 Total pagado</td><td class="dp"></td><td class="dv" id="d-total-pag" style="color:#fde68a">$0</td></tr>
+      </table>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><span class="cicon" style="background:#ffedd5">⏳</span>Lo que falta por pagar</div>
+      <table class="desglose">
+        <tr><td class="dl">🏦 Capital</td><td class="dp"></td><td class="dv" id="d-cap-pend">$0</td></tr>
+        <tr><td class="dl">📈 Intereses</td><td class="dp"></td><td class="dv" id="d-int-pend">$0</td></tr>
+        <tr><td class="dl">🛡️ Seguro</td><td class="dp"></td><td class="dv" id="d-seg-pend">$0</td></tr>
+        <tr class="total-row"><td class="dl" style="color:#fff">💰 Total pendiente</td><td class="dp"></td><td class="dv" id="d-total-pend" style="color:#fde68a">$0</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Anatomía -->
+  <div class="card">
+    <div class="card-title"><span class="cicon" style="background:#f0f9ff">🔬</span>¿A dónde va tu cuota este mes? <span id="anat-n" style="font-family:Syne;font-size:13px;font-weight:700;color:var(--blue);margin-left:4px"></span></div>
+    <div class="anat-main" style="display:flex;flex-direction:column;gap:12px">
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:3px">Cuota total mensual</div>
+        <div style="font-family:Syne;font-size:30px;font-weight:800;color:var(--navy)" id="anat-total">$—</div>
+      </div>
+      <div>
+        <div class="anat-bar">
+          <div class="as si" id="bar-int" style="width:0%"></div>
+          <div class="as sc" id="bar-cap" style="width:0%"></div>
+          <div class="as ss" id="bar-seg" style="width:0%"></div>
+        </div>
+        <div class="anat-legend">
+          <div class="li"><div class="ld" style="background:#ea580c"></div><span id="leg-int">📈 Intereses 0%</span></div>
+          <div class="li"><div class="ld" style="background:#16a34a"></div><span id="leg-cap">🏦 Capital 0%</span></div>
+          <div class="li"><div class="ld" style="background:#0891b2"></div><span id="leg-seg">🛡️ Seguro 0%</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="anat-cards">
+      <div class="ac" style="background:#fff7ed">
+        <div class="ac-lbl" style="color:var(--orange)">📈 Intereses</div>
+        <div class="ac-val" style="color:var(--orange)" id="anat-val-int">$0</div>
+        <div class="ac-pct" id="anat-pct-int">0%</div>
+      </div>
+      <div class="ac" style="background:#f0fdf4">
+        <div class="ac-lbl" style="color:var(--green)">🏦 Capital</div>
+        <div class="ac-val" style="color:var(--green)" id="anat-val-cap">$0</div>
+        <div class="ac-pct" id="anat-pct-cap">0%</div>
+      </div>
+      <div class="ac" style="background:#f0f9ff">
+        <div class="ac-lbl" style="color:var(--teal)">🛡️ Seguro</div>
+        <div class="ac-val" style="color:var(--teal)" id="anat-val-seg">$0</div>
+        <div class="ac-pct" id="anat-pct-seg">0%</div>
+      </div>
+    </div>
+    <div class="tip">💡 Al inicio el <strong>% de intereses es alto</strong> porque el saldo es grande. Con cada pago que haces, el saldo baja y el % de capital sube automáticamente.</div>
+  </div>
+
+  <!-- Últimos movimientos -->
+  <div class="card">
+    <div class="card-title">
+      <span class="cicon" style="background:#f5f3ff">📋</span>Últimos movimientos
+      <button onclick="showPage('historial',this)" style="margin-left:auto;font-size:12px;color:var(--blue);background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600">Ver todos →</button>
+    </div>
+    <div id="ultimos-movs"><div class="empty"><div class="big">📭</div>Sin pagos aún</div></div>
+  </div>
+</div>
+
+<!-- ═══ REGISTRAR PAGO ═══ -->
+<div id="page-pago" class="page">
+  <div style="max-width:520px;margin:0 auto">
+    <div class="card">
+      <div class="card-title"><span class="cicon" style="background:#eff6ff">💳</span>Registrar nuevo pago</div>
+      <div id="alert-pago" class="alert"></div>
+      <div class="tipo-row">
+        <button class="tipo-btn active" id="btn-cuota" onclick="setTipo('Cuota Normal')"><span class="tipo-icon">📅</span>Cuota Normal</button>
+        <button class="tipo-btn" id="btn-abono" onclick="setTipo('Abono a Capital')"><span class="tipo-icon">🏦</span>Abono a Capital</button>
+      </div>
+      <div class="field"><label>📅 Fecha del pago</label><input type="date" id="inp-fecha"></div>
+      <div class="field" id="campo-ncuota"><label>🔢 Número de cuota</label><input type="number" id="inp-ncuota" min="1" placeholder="Ej: 1"></div>
+      <div class="field">
+        <label>💵 Monto pagado (COP $)</label>
+        <input type="number" id="inp-monto" placeholder="Ej: 2324000" oninput="onMontoChange()">
+        <div id="monto-hint" class="hint"></div>
+        <div id="monto-warn" class="warn"></div>
+      </div>
+      <div class="field" id="campo-efecto" style="display:none">
+        <label>⚡ Efecto del abono</label>
+        <div class="efecto-row">
+          <button class="efecto-btn active" id="btn-plazo" onclick="setEfecto('Reducir plazo')">⏱️ Reducir plazo<br><small style="font-weight:400">Terminas antes</small></button>
+          <button class="efecto-btn" id="btn-cuotam" onclick="setEfecto('Reducir cuota')">📉 Reducir cuota<br><small style="font-weight:400">Pagas menos/mes</small></button>
+        </div>
+      </div>
+      <div class="field"><label>📝 Notas (opcional)</label><textarea id="inp-notas" placeholder="Ej: Pago mes de abril 2025"></textarea></div>
+      <div class="preview-box" id="preview-box" style="display:none">
+        <div class="prev-title">🔍 Desglose de este pago</div>
+        <div class="prev-line"><span>📈 Intereses</span><span id="prev-int">$0</span></div>
+        <div class="prev-line"><span>🏦 Capital</span><span id="prev-cap">$0</span></div>
+        <div class="prev-line"><span>🛡️ Seguro</span><span id="prev-seg">$0</span></div>
+        <div class="prev-line"><span>💰 Total cuota</span><span id="prev-tot">$0</span></div>
+      </div>
+      <button class="btn-primary" id="btn-guardar" onclick="guardarPago()">💾 Guardar Pago</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ AMORTIZACIÓN ═══ -->
+<div id="page-amortizacion" class="page">
+  <div class="card">
+    <div class="card-title"><span class="cicon" style="background:#f0fdf4">📊</span>Tabla de Amortización</div>
+    <div class="table-wrap">
+      <table class="am-table">
+        <thead><tr>
+          <th>#</th><th>Fecha</th><th>Saldo Ini.</th><th>Interés</th><th>Capital</th>
+          <th>Cuota</th><th>Seguro</th><th>Total</th><th>Saldo Fin.</th><th>%Cap</th><th>%Int</th><th>Estado</th>
+        </tr></thead>
+        <tbody id="am-tbody"><tr><td colspan="12" class="empty">Cargando...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ HISTORIAL ═══ -->
+<div id="page-historial" class="page">
+  <div class="card">
+    <div class="card-title"><span class="cicon" style="background:#fef3c7">📋</span>Historial de Pagos</div>
+    <div id="historial-lista"><div class="empty"><div class="big">📭</div>Sin pagos registrados aún</div></div>
+  </div>
+</div>
+
+<script>
+var D=null, tipoActual='Cuota Normal', efectoActual='Reducir plazo';
+
+// ── Detectar móvil/desktop por JS (no media queries) ──────────
+function checkLayout(){
+  var w = document.documentElement.clientWidth || window.innerWidth;
+  if(w > 700){
+    document.body.classList.add('desktop');
+    // grid-2 en desktop
+    document.querySelectorAll('.grid-2').forEach(function(el){
+      el.style.display='grid';
+      el.style.gridTemplateColumns='1fr 1fr';
+      el.style.gap='16px';
+      el.style.flexDirection='';
+    });
+  } else {
+    document.body.classList.remove('desktop');
+    document.querySelectorAll('.grid-2').forEach(function(el){
+      el.style.display='flex';
+      el.style.flexDirection='column';
+      el.style.gridTemplateColumns='';
+    });
+  }
+}
+checkLayout();
+window.addEventListener('resize', checkLayout);
+
+window.onload=function(){
+  var h=new Date();
+  document.getElementById('inp-fecha').value=h.getFullYear()+'-'+pad(h.getMonth()+1)+'-'+pad(h.getDate());
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+  setTimeout(cargarDatos, 1800);
+};
+function pad(n){return String(n).padStart(2,'0');}
+
+var API='https://script.google.com/macros/s/AKfycbyyD6lQFw6GPtGrs8_DU-z1wVYezQRa5VyJNFhCIE8KVZfHKQoHlKdwt_rlX-hgJu5zdw/exec';
+
+function cargarDatos(){
+  fetch(API+'?action=dashboard')
+    .then(function(r){return r.json();})
+    .then(function(data){
+      D=data; renderDashboard(); renderAmortizacion(); renderHistorial();
+      var ls=document.getElementById('ls');
+      ls.classList.add('out');
+      setTimeout(function(){ls.style.display='none';},400);
+    })
+    .catch(function(e){
+      document.getElementById('ls').innerHTML='<div style="color:#f87171;font-family:DM Sans;text-align:center;padding:20px">❌ Error cargando datos.<br><small>Verifica la conexión</small></div>';
+    });
+}
+
+function showPage(name,el,src){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.bb').forEach(function(b){b.classList.remove('active');});
+  var bn=document.getElementById('bnav-'+name);
+  if(bn) bn.classList.add('active');
+  if(src!=='b'&&el&&el.classList.contains('nav-tab')) el.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function renderDashboard(){
+  if(!D) return;
+  // Ambos (móvil strip + desktop)
+  var vals=[['hs-total','hd-total',D.totalDelPrestamo],
+            ['hs-pagado','hd-pagado',D.totalPagado],
+            ['hs-pend','hd-pend',D.totalPendiente]];
+  vals.forEach(function(v){s(v[0],cop(v[2]));s(v[1],cop(v[2]));});
+  s('h-prox-cuota','Cuota #'+D.proxCuota); s('hd-prox-cuota','Cuota #'+D.proxCuota);
+  s('h-prox-fecha',D.proxFecha||'');       s('hd-prox-fecha',D.proxFecha||'');
+  s('h-cpag',D.cuotasPagadas); s('h-ctot',D.cfg.nCuotas); s('h-pct',pct(D.pctPagado));
+  document.getElementById('prog-fill').style.width=Math.min(Math.max(D.pctPagado*100,0),100)+'%';
+
+  var tp=D.totalPagado||1;
+  s('d-cap-pag',cop(D.totalCapital));   s('d-cap-pag-pct',pct(D.totalCapital/tp));
+  s('d-int-pag',cop(D.totalIntereses)); s('d-int-pag-pct',pct(D.totalIntereses/tp));
+  s('d-seg-pag',cop(D.totalSeguro));    s('d-seg-pag-pct',pct(D.totalSeguro/tp));
+  s('d-total-pag',cop(D.totalPagado));
+  s('d-cap-pend',cop(D.saldoCapital));  s('d-int-pend',cop(D.interesesPend));
+  s('d-seg-pend',cop(D.seguroPend));    s('d-total-pend',cop(D.totalPendiente));
+
+  s('anat-n','Cuota #'+D.proxCuota); s('anat-total',cop(D.cfg.cuotaTotal));
+  document.getElementById('bar-int').style.width=(D.pctInt*100)+'%';
+  document.getElementById('bar-cap').style.width=(D.pctCap*100)+'%';
+  document.getElementById('bar-seg').style.width=(D.pctSeg*100)+'%';
+  s('leg-int','📈 Intereses '+pct(D.pctInt));
+  s('leg-cap','🏦 Capital '+pct(D.pctCap));
+  s('leg-seg','🛡️ Seguro '+pct(D.pctSeg));
+  s('anat-val-int',cop(D.interesProx)); s('anat-pct-int',pct(D.pctInt));
+  s('anat-val-cap',cop(D.capitalProx)); s('anat-pct-cap',pct(D.pctCap));
+  s('anat-val-seg',cop(D.cfg.seguroMes)); s('anat-pct-seg',pct(D.pctSeg));
+
+  document.getElementById('inp-ncuota').value=D.proxCuota;
+  if(tipoActual==='Cuota Normal'){
+    document.getElementById('inp-monto').value=Math.round(D.cfg.cuotaTotal);
+    document.getElementById('preview-box').style.display='block';
+    renderPreview(); onMontoChange();
+  }
+  renderUltimos();
+}
+
+function renderUltimos(){
+  if(!D||!D.abonos||!D.abonos.length) return;
+  var h='';
+  D.abonos.slice(0,5).forEach(function(a){
+    var es=a.tipo==='Abono a Capital';
+    h+='<div class="hi"><div class="hico '+(es?'abono':'cuota')+'">'+(es?'🏦':'📅')+'</div>'+
+       '<div class="hinf"><div class="htipo">'+a.tipo+(a.cuota?' — Cuota #'+a.cuota:'')+'</div>'+
+       '<div class="hsub">'+(a.notas||'Sin notas')+'</div></div>'+
+       '<div><div class="hamount">'+cop(a.monto)+'</div><div class="hdate">'+a.fecha+'</div></div></div>';
+  });
+  document.getElementById('ultimos-movs').innerHTML=h;
+}
+
+function renderAmortizacion(){
+  if(!D||!D.amortizacion) return;
+  var h='';
+  D.amortizacion.forEach(function(r){
+    if(!r.n) return;
+    var sc=r.estado&&r.estado.includes('Pagada')?'sp':r.estado&&r.estado.includes('Vencida')?'sv':'spe';
+    h+='<tr><td><b>'+r.n+'</b></td><td>'+r.fecha+'</td><td>'+cop(r.saldoIni)+'</td>'+
+       '<td style="color:var(--orange)">'+cop(r.interes)+'</td><td style="color:var(--green)">'+cop(r.capital)+'</td>'+
+       '<td>'+cop(r.cuotaBase)+'</td><td>'+cop(r.seguro)+'</td><td><b>'+cop(r.total)+'</b></td>'+
+       '<td>'+cop(r.saldoFin)+'</td><td style="color:var(--green)">'+ppct(r.pctCap)+'</td>'+
+       '<td style="color:var(--orange)">'+ppct(r.pctInt)+'</td>'+
+       '<td><span class="sb '+sc+'">'+(r.estado||'🔵 Pendiente')+'</span></td></tr>';
+  });
+  document.getElementById('am-tbody').innerHTML=h||'<tr><td colspan="12" class="empty">Sin datos</td></tr>';
+}
+
+function renderHistorial(){
+  if(!D||!D.abonos||!D.abonos.length) return;
+  var h='';
+  D.abonos.forEach(function(a){
+    var es=a.tipo==='Abono a Capital';
+    h+='<div class="hi"><div class="hico '+(es?'abono':'cuota')+'">'+(es?'🏦':'📅')+'</div>'+
+       '<div class="hinf"><div class="htipo">'+a.tipo+(a.cuota?' — Cuota #'+a.cuota:'')+'</div>'+
+       '<div class="hsub">'+(a.capital?'🏦 '+cop(a.capital)+'  ':'')+
+       (a.intereses?'📈 '+cop(a.intereses)+'  ':'')+
+       (a.seguro?'🛡️ '+cop(a.seguro):'')+
+       (a.notas?'<br>'+a.notas:'')+'</div></div>'+
+       '<div><div class="hamount">'+cop(a.monto)+'</div><div class="hdate">'+a.fecha+'</div></div></div>';
+  });
+  document.getElementById('historial-lista').innerHTML=h;
+}
+
+function setTipo(tipo){
+  tipoActual=tipo;
+  document.getElementById('btn-cuota').classList.toggle('active',tipo==='Cuota Normal');
+  document.getElementById('btn-abono').classList.toggle('active',tipo==='Abono a Capital');
+  document.getElementById('campo-ncuota').style.display=tipo==='Cuota Normal'?'':'none';
+  document.getElementById('campo-efecto').style.display=tipo==='Abono a Capital'?'':'none';
+  if(tipo==='Cuota Normal'&&D){document.getElementById('inp-monto').value=Math.round(D.cfg.cuotaTotal);document.getElementById('preview-box').style.display='block';}
+  else{document.getElementById('inp-monto').value='';document.getElementById('preview-box').style.display='none';}
+  onMontoChange();
+}
+function setEfecto(e){
+  efectoActual=e;
+  document.getElementById('btn-plazo').classList.toggle('active',e==='Reducir plazo');
+  document.getElementById('btn-cuotam').classList.toggle('active',e==='Reducir cuota');
+}
+function onMontoChange(){
+  var m=parseFloat(document.getElementById('inp-monto').value)||0;
+  document.getElementById('monto-hint').textContent=m>0?'→ '+copStr(m):'';
+  var w=document.getElementById('monto-warn');
+  if(D&&tipoActual==='Cuota Normal'&&m>0){var diff=Math.abs(m-D.cfg.cuotaTotal);w.style.display=diff>5000?'block':'none';if(diff>5000)w.textContent='⚠️ Cuota esperada: '+copStr(D.cfg.cuotaTotal)+'. Diferencia: '+copStr(diff);}
+  else w.style.display='none';
+  if(tipoActual==='Cuota Normal') renderPreview();
+}
+function renderPreview(){
+  if(!D) return;
+  document.getElementById('preview-box').style.display='block';
+  s('prev-int',cop(D.interesProx));s('prev-cap',cop(D.capitalProx));
+  s('prev-seg',cop(D.cfg.seguroMes));s('prev-tot',cop(D.cfg.cuotaTotal));
+}
+function guardarPago(){
+  var btn=document.getElementById('btn-guardar');
+  var datos={fecha:document.getElementById('inp-fecha').value,tipo:tipoActual,
+    numeroCuota:document.getElementById('inp-ncuota').value,
+    monto:parseFloat(document.getElementById('inp-monto').value),
+    efectoAbono:efectoActual,notas:document.getElementById('inp-notas').value};
+  if(!datos.fecha){showAlert('error','⚠️ Ingresa la fecha.');return;}
+  if(!datos.monto||datos.monto<=0){showAlert('error','⚠️ Ingresa un monto válido.');return;}
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span>Guardando...';
+  document.getElementById('alert-pago').className='alert';
+  datos.action='guardarPago';
+  fetch(API,{method:'POST',body:JSON.stringify(datos)})
+    .then(function(r){return r.json();})
+    .then(function(r){
+      btn.disabled=false;btn.innerHTML='💾 Guardar Pago';
+      if(r.ok){
+        var msg=r.mensaje;
+        if(r.extra) msg+='\n'+r.extra;
+        if(r.detalle) msg+='\n\n🏦 Capital: '+copStr(r.detalle.capital)+'\n📈 Intereses: '+copStr(r.detalle.intereses)+'\n🛡️ Seguro: '+copStr(r.detalle.seguro);
+        showAlert('ok',msg);
+        document.getElementById('inp-notas').value='';
+        fetch(API+'?action=dashboard').then(function(r){return r.json();}).then(function(nd){D=nd;renderDashboard();renderAmortizacion();renderHistorial();});
+      } else showAlert('error','❌ '+r.mensaje);
+    })
+    .catch(function(e){btn.disabled=false;btn.innerHTML='💾 Guardar Pago';showAlert('error','❌ Error: '+e.message);});
+}
+function showAlert(tipo,msg){var a=document.getElementById('alert-pago');a.className='alert '+tipo+' show';a.textContent=msg;a.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function s(id,val){var e=document.getElementById(id);if(e)e.textContent=val;}
+function cop(n){if(!n&&n!==0)return'$—';return'$'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function copStr(n){return'$'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function pct(n){return n?(n*100).toFixed(1)+'%':'0.0%';}
+function ppct(n){return typeof n==='number'?(n*100).toFixed(1)+'%':(n||'');}
+</script>
+</body>
+</html>
